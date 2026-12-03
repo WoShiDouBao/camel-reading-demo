@@ -1939,15 +1939,20 @@ ${lines.join("\n\n")}
   renderChapterQuiz() {
     const list = (PACKAGE.chapterQuizzes || []).filter((q) => this.model.chapterMap.has(q.chapterId));
     const content = h("div");
+    /* 作答后的重渲保持滚动位置，只有新打开时才定位到正在读的章节 */
+    const reopening = !$("sheet-backdrop").hidden && $("sheet-title").textContent === "每章必考自测";
     if (!list.length) { content.append(h("p", "muted", "本章自测整理中。")); this.openSheet("每章必考自测", content); return; }
+    let currentCard = null;
     for (const section of list) {
       const chap = this.model.chapterMap.get(section.chapterId);
       const card = h("section", "card quiz-card"); card.append(h("h3", "", `${chap.title} · ${section.point}`), h("p", "muted small", section.summary));
+      if (section.chapterId === this.currentChapter().id) currentCard = card;
       for (const q of section.questions) card.append(this.inlineQuizBlock(q));
       content.append(card);
     }
     content.append(h("p", "source-line", "每章必考与自测题为编者草稿，标注待审核。"));
     this.openSheet("每章必考自测", content);
+    if (!reopening && currentCard) currentCard.scrollIntoView({ block: "start" });
   }
   /* 答题按上下文刷新：sheet 开着→刷新 sheet；否则在真题页签→重渲侧栏（保持滚动位置，不弹层） */
   answerQuiz(qid, idx) {
